@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบคำนวณเกรด</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for better readability and mobile view */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .container-main {
+            max-width: 960px;
+        }
+        .table-auto {
+            width: 100%;
+        }
+        @media (max-width: 768px) {
+            .table-auto thead {
+                display: none;
+            }
+            .table-auto, .table-auto tbody, .table-auto tr, .table-auto td {
+                display: block;
+                width: 100%;
+            }
+            .table-auto tr {
+                margin-bottom: 0.75rem;
+                border: 1px solid #e5e7eb;
+            }
+            .table-auto td {
+                text-align: right;
+                position: relative;
+                padding-left: 50%;
+                text-align: right;
+            }
+            .table-auto td::before {
+                content: attr(data-label);
+                position: absolute;
+                left: 0;
+                width: 50%;
+                padding-left: 1rem;
+                font-weight: 600;
+                text-align: left;
+            }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="container-main mx-auto bg-white rounded-xl shadow-lg p-6 md:p-8">
+        <h1 class="text-3xl md:text-4xl font-bold text-center text-blue-800 mb-6">ระบบคำนวณเกรด</h1>
+
+        <!-- Form and settings section -->
+        <div class="bg-blue-50 p-6 rounded-lg mb-6">
+            <h2 class="text-2xl font-semibold text-blue-700 mb-4">ข้อมูลนักเรียนและเกณฑ์การคำนวณ</h2>
+            
+            <!-- Grade weights input -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <div>
+                    <label for="workWeightInput" class="block text-gray-700 font-medium mb-1">น้ำหนักคะแนนเก็บ (Work Weight)</label>
+                    <input type="number" id="workWeightInput" value="0.6" step="0.01" class="w-full px-4 py-2 border rounded-md focus:ring focus:ring-blue-200">
+                </div>
+                <div>
+                    <label for="examWeightInput" class="block text-gray-700 font-medium mb-1">น้ำหนักคะแนนสอบ (Exam Weight)</label>
+                    <input type="number" id="examWeightInput" value="0.4" step="0.01" class="w-full px-4 py-2 border rounded-md focus:ring focus:ring-blue-200">
+                </div>
+            </div>
+
+            <!-- Student form -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                <div>
+                    <label for="nameInput" class="block text-gray-700 font-medium mb-1">ชื่อนักเรียน</label>
+                    <input type="text" id="nameInput" placeholder="ชื่อ" class="w-full px-4 py-2 border rounded-md focus:ring focus:ring-blue-200">
+                </div>
+                <div>
+                    <label for="workScoreInput" class="block text-gray-700 font-medium mb-1">คะแนนเก็บ (เต็ม 100)</label>
+                    <input type="number" id="workScoreInput" placeholder="คะแนนเก็บ" class="w-full px-4 py-2 border rounded-md focus:ring focus:ring-blue-200">
+                </div>
+                <div>
+                    <label for="examScoreInput" class="block text-gray-700 font-medium mb-1">คะแนนสอบ (เต็ม 100)</label>
+                    <input type="number" id="examScoreInput" placeholder="คะแนนสอบ" class="w-full px-4 py-2 border rounded-md focus:ring focus:ring-blue-200">
+                </div>
+            </div>
+            
+            <button id="addStudentBtn" class="w-full bg-blue-600 text-white font-semibold py-2 rounded-md hover:bg-blue-700 transition duration-300">
+                เพิ่มนักเรียน
+            </button>
+        </div>
+
+        <!-- Result section -->
+        <div class="bg-gray-50 p-6 rounded-lg">
+            <h2 class="text-2xl font-semibold text-gray-700 mb-4">ตารางผลลัพธ์</h2>
+            <div class="overflow-x-auto rounded-lg shadow-inner">
+                <table class="table-auto text-left whitespace-nowrap bg-white border border-gray-200 rounded-lg">
+                    <thead class="bg-gray-200 text-gray-600 uppercase text-sm leading-normal">
+                        <tr>
+                            <th class="py-3 px-6 text-left">#</th>
+                            <th class="py-3 px-6 text-left">ชื่อ</th>
+                            <th class="py-3 px-6 text-left">คะแนนเก็บ</th>
+                            <th class="py-3 px-6 text-left">คะแนนสอบ</th>
+                            <th class="py-3 px-6 text-left">คะแนนรวม</th>
+                            <th class="py-3 px-6 text-left">เกรด</th>
+                            <th class="py-3 px-6 text-left">จัดการ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="studentTableBody" class="text-gray-600 text-sm font-medium">
+                        <!-- Student rows will be injected here -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="mt-6 flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4">
+                <button id="calculateAllBtn" class="w-full bg-green-600 text-white font-semibold py-2 rounded-md hover:bg-green-700 transition duration-300">
+                    คำนวณเกรดทั้งหมด
+                </button>
+                <button id="exportCsvBtn" class="w-full bg-purple-600 text-white font-semibold py-2 rounded-md hover:bg-purple-700 transition duration-300">
+                    EXPORT CSV
+                </button>
+            </div>
+        </div>
+        
+        <!-- Grade scale information -->
+        <div class="mt-6 bg-gray-100 p-4 rounded-lg text-sm text-gray-600">
+            <h3 class="font-semibold mb-2">เกณฑ์การให้เกรด:</h3>
+            <ul class="list-disc list-inside space-y-1">
+                <li>A: 90.00 - 100.00</li>
+                <li>B: 80.00 - 89.99</li>
+                <li>C: 70.00 - 79.99</li>
+                <li>D: 60.00 - 69.99</li>
+                <li>F: 0.00 - 59.99</li>
+            </ul>
+        </div>
+
+    </div>
+
+    <script>
+        // JavaScript section
+        
+        // DOM elements
+        const nameInput = document.getElementById('nameInput');
+        const workScoreInput = document.getElementById('workScoreInput');
+        const examScoreInput = document.getElementById('examScoreInput');
+        const workWeightInput = document.getElementById('workWeightInput');
+        const examWeightInput = document.getElementById('examWeightInput');
+        const addStudentBtn = document.getElementById('addStudentBtn');
+        const calculateAllBtn = document.getElementById('calculateAllBtn');
+        const exportCsvBtn = document.getElementById('exportCsvBtn');
+        const studentTableBody = document.getElementById('studentTableBody');
+        
+        // Data model
+        let students = [];
+        const STORAGE_KEY = 'gradeCalculatorStudents';
+        
+        /**
+         * Loads student data from localStorage.
+         * @returns {Array} An array of student objects.
+         */
+        function loadStudents() {
+            try {
+                const storedStudents = localStorage.getItem(STORAGE_KEY);
+                return storedStudents ? JSON.parse(storedStudents) : [];
+            } catch (error) {
+                console.error('Error loading data from localStorage:', error);
+                return [];
+            }
+        }
+        
+        /**
+         * Saves student data to localStorage.
+         * @param {Array} studentList The array of student objects to save.
+         */
+        function saveStudents(studentList) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(studentList));
+            } catch (error) {
+                console.error('Error saving data to localStorage:', error);
+            }
+        }
+
+        /**
+         * Calculates the total score and grade for a single student.
+         * @param {Object} student The student object.
+         * @returns {Object} The student object with calculated scores and grade.
+         */
+        function calculateGrade(student) {
+            const workWeight = parseFloat(workWeightInput.value) || 0;
+            const examWeight = parseFloat(examWeightInput.value) || 0;
+            const totalScore = (student.workScore * workWeight) + (student.examScore * examWeight);
+            const grade = getGrade(totalScore);
+            return { ...student, totalScore: totalScore.toFixed(2), grade };
+        }
+        
+        /**
+         * Determines the letter grade based on the total score.
+         * @param {number} score The total score.
+         * @returns {string} The letter grade (A, B, C, D, or F).
+         */
+        function getGrade(score) {
+            if (score >= 90) return 'A';
+            if (score >= 80) return 'B';
+            if (score >= 70) return 'C';
+            if (score >= 60) return 'D';
+            return 'F';
+        }
+
+        /**
+         * Renders the student list to the table.
+         * @param {Array} studentList The array of student objects to render.
+         */
+        function renderTable(studentList) {
+            studentTableBody.innerHTML = '';
+            if (studentList.length === 0) {
+                studentTableBody.innerHTML = `<tr><td colspan="7" class="text-center py-4 text-gray-500">ยังไม่มีข้อมูลนักเรียน</td></tr>`;
+                return;
+            }
+            
+            studentList.forEach((student, index) => {
+                const row = document.createElement('tr');
+                row.className = 'border-b border-gray-200 hover:bg-gray-100 transition-colors duration-200';
+                
+                // Set data-label attributes for mobile view
+                const rowHtml = `
+                    <td class="py-3 px-6 font-medium text-center" data-label="#">${index + 1}</td>
+                    <td class="py-3 px-6" data-label="ชื่อ">${student.name}</td>
+                    <td class="py-3 px-6 text-center" data-label="คะแนนเก็บ">${student.workScore}</td>
+                    <td class="py-3 px-6 text-center" data-label="คะแนนสอบ">${student.examScore}</td>
+                    <td class="py-3 px-6 text-center" data-label="คะแนนรวม">${student.totalScore || 'N/A'}</td>
+                    <td class="py-3 px-6 text-center" data-label="เกรด">
+                        <span class="px-2 py-1 rounded-full text-xs font-semibold
+                            ${student.grade === 'A' ? 'bg-green-200 text-green-800' : ''}
+                            ${student.grade === 'B' ? 'bg-blue-200 text-blue-800' : ''}
+                            ${student.grade === 'C' ? 'bg-yellow-200 text-yellow-800' : ''}
+                            ${student.grade === 'D' ? 'bg-orange-200 text-orange-800' : ''}
+                            ${student.grade === 'F' ? 'bg-red-200 text-red-800' : ''}
+                        ">
+                            ${student.grade || 'N/A'}
+                        </span>
+                    </td>
+                    <td class="py-3 px-6 text-center" data-label="จัดการ">
+                        <button class="delete-btn text-red-500 hover:text-red-700 transition duration-300" data-index="${index}">
+                            ลบ
+                        </button>
+                    </td>
+                `;
+                row.innerHTML = rowHtml;
+                studentTableBody.appendChild(row);
+            });
+
+            // Add event listeners for delete buttons
+            document.querySelectorAll('.delete-btn').forEach(button => {
+                button.addEventListener('click', (event) => {
+                    const index = event.target.getAttribute('data-index');
+                    deleteStudent(index);
+                });
+            });
+        }
+        
+        /**
+         * Adds a new student to the list.
+         */
+        function addStudent() {
+            const name = nameInput.value.trim();
+            const workScore = parseFloat(workScoreInput.value);
+            const examScore = parseFloat(examScoreInput.value);
+            
+            if (name && !isNaN(workScore) && !isNaN(examScore)) {
+                const newStudent = { name, workScore, examScore };
+                students.push(newStudent);
+                saveStudents(students);
+                renderTable(students);
+                // Clear inputs
+                nameInput.value = '';
+                workScoreInput.value = '';
+                examScoreInput.value = '';
+                nameInput.focus();
+            } else {
+                alert('กรุณาใส่ข้อมูลให้ครบถ้วนและถูกต้อง!');
+            }
+        }
+        
+        /**
+         * Deletes a student from the list by index.
+         * @param {number} index The index of the student to delete.
+         */
+        function deleteStudent(index) {
+            students.splice(index, 1);
+            saveStudents(students);
+            renderTable(students);
+        }
+
+        /**
+         * Calculates grades for all students in the list.
+         */
+        function calculateAllGrades() {
+            students = students.map(student => calculateGrade(student));
+            saveStudents(students);
+            renderTable(students);
+        }
+
+        /**
+         * Exports the student data to a CSV file and triggers a download.
+         */
+        function exportToCsv() {
+            if (students.length === 0) {
+                alert('ไม่มีข้อมูลนักเรียนให้ส่งออก!');
+                return;
+            }
+
+            const header = ["#", "ชื่อ", "คะแนนเก็บ", "คะแนนสอบ", "คะแนนรวม", "เกรด"];
+            const rows = students.map((student, index) => [
+                index + 1,
+                `"${student.name}"`, // Enclose name in quotes to handle commas
+                student.workScore,
+                student.examScore,
+                student.totalScore || 'N/A',
+                student.grade || 'N/A'
+            ]);
+
+            const csvContent = [
+                header.join(","),
+                ...rows.map(row => row.join(","))
+            ].join("\n");
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'grades_report.csv');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+        
+        // --- Event Listeners ---
+        addStudentBtn.addEventListener('click', addStudent);
+        calculateAllBtn.addEventListener('click', calculateAllGrades);
+        exportCsvBtn.addEventListener('click', exportToCsv);
+        
+        // --- Initialization ---
+        // Load student data from localStorage on page load
+        students = loadStudents();
+        
+        // If no data exists, add sample data
+        if (students.length === 0) {
+            const sampleData = [
+                { name: "อาทิตย์ ไชยพร", workScore: 82, examScore: 88, totalScore: null, grade: null },
+                { name: "เบญจมาศ ศรีวัน", workScore: 76, examScore: 91, totalScore: null, grade: null },
+                { name: "ชนนันท์ เล็กดี", workScore: 95, examScore: 85, totalScore: null, grade: null },
+                { name: "ดวงใจ พิสิฐ", workScore: 68, examScore: 72, totalScore: null, grade: null },
+                { name: "เอกชัย ยอดศรี", workScore: 54, examScore: 63, totalScore: null, grade: null }
+            ];
+            students = sampleData;
+            saveStudents(students);
+        }
+        
+        // Initial render
+        renderTable(students);
+
+    </script>
+
+</body>
+</html>
